@@ -1,6 +1,6 @@
 {
   "name": "codex-usage-monitor",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,14 @@
     "start": "node server.mjs",
     "test": "node --test tests/*.test.js"
   },
-  "engines": {"node": ">=22"},
-  "dependencies": {"fflate":"0.8.4","gpt-tokenizer":"4.1.2"},
-  "devDependencies": {"esbuild":"0.28.2"}
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "fflate": "0.8.4",
+    "gpt-tokenizer": "4.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }

@@ -325,7 +325,9 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         assets = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
                   "/style.css": ("style.css", "text/css"), "/mark.svg": ("mark.svg", "image/svg+xml"),
-                  "/import-worker.js": ("import-worker.js", "text/javascript")}
+                  "/import-worker.js": ("import-worker.js", "text/javascript"),
+                  "/analysis.js": ("analysis.js", "text/javascript"),
+                  "/insights.js": ("insights.js", "text/javascript")}
         if route == "/favicon.ico":
             self.send_response(204)
             self.end_headers()

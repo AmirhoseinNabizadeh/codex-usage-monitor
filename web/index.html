@@ -21,6 +21,7 @@
       <div><h1>مصرف توکن‌هایت را<br>در یک جا ببین.</h1>
       <p>مصرف ثبت‌شدهٔ Codex و برآورد متن چت‌های ChatGPT، به تفکیک پروژه.</p></div>
       <div class="import">
+        <a class="analysis-jump" href="#analysis">تحلیل مصرف</a>
         <button id="import-chat" class="primary" type="button">واردکردن خروجی ChatGPT <span aria-hidden="true">↙</span></button>
         <input id="chat-file" type="file" accept=".zip,.json,application/zip,application/json" multiple hidden>
         <details id="data-menu">
@@ -74,6 +75,61 @@
       </div>
       <p class="chart-note">مقیاس هر منبع مستقل است. برای انتخاب بازه روی ستون بزن.</p>
       <div id="chart" aria-label="نمودار مصرف در بازهٔ انتخابی"></div>
+    </section>
+
+    <section class="panel analysis-panel" id="analysis" aria-labelledby="analysis-title">
+      <div class="section-head">
+        <h2 id="analysis-title">تحلیل مصرف</h2>
+        <label>منبع <select id="analysis-source"><option value="codex">Codex · ثبت‌شده</option><option value="chatgpt">ChatGPT · تخمینی</option></select></label>
+      </div>
+      <p class="analysis-muted">رتبه‌بندی از فیلتر پروژه و تاریخ گزارش بالا پیروی می‌کند. برای مقایسهٔ یک مورد، روی نام آن بزن.</p>
+      <div class="ranking-grid">
+        <section><h3>پروژه‌های پرمصرف</h3><ol id="rank-projects" class="rank-list"></ol></section>
+        <section><h3>چت‌های پرمصرف</h3><ol id="rank-chats" class="rank-list"></ol></section>
+      </div>
+      <section class="suggestions"><h3>پیشنهادهای قابل‌آزمایش</h3><div id="usage-advice"></div></section>
+
+      <details id="comparison" class="comparison-box">
+        <summary>مقایسهٔ قبل و بعد یک تغییر</summary>
+        <p class="analysis-muted">یک تغییر را روی کارهای مشابه بسنج. در ChatGPT عددها فقط برآورد متن چت‌اند. تفاوت بازه‌ها به‌تنهایی اثر تغییر را ثابت نمی‌کند.</p>
+        <div class="comparison-header">
+          <p id="comparison-editing" class="analysis-muted"></p>
+          <button id="comparison-new" type="button">مقایسهٔ تازه</button>
+        </div>
+        <form id="comparison-form">
+          <div class="comparison-scope">
+            <label>تغییری که امتحان می‌کنی <input id="comparison-title" required maxlength="120" placeholder="مثلاً محدود کردن خروجی تست"></label>
+            <label>منبع <select id="comparison-source"><option value="codex">Codex</option><option value="chatgpt">ChatGPT</option></select></label>
+            <label>محدوده <select id="comparison-kind"><option value="all">کل داده‌های منبع</option><option value="project">یک پروژه</option><option value="chat">یک چت</option></select></label>
+            <select id="comparison-target" aria-label="پروژه یا چت برای مقایسه" hidden></select>
+          </div>
+          <div class="comparison-windows">
+            <fieldset>
+              <legend>قبل از تغییر</legend>
+              <label>از <input id="beforeFrom" type="date" dir="ltr" required></label>
+              <label>تا <input id="beforeTo" type="date" dir="ltr" required></label>
+              <label>کارهای تکمیل‌شده <input id="beforeTasks" type="number" min="1" step="1" max="1000000" inputmode="numeric" placeholder="اختیاری"></label>
+            </fieldset>
+            <fieldset>
+              <legend>بعد از تغییر</legend>
+              <label>از <input id="afterFrom" type="date" dir="ltr" required></label>
+              <label>تا <input id="afterTo" type="date" dir="ltr" required></label>
+              <label>کارهای تکمیل‌شده <input id="afterTasks" type="number" min="1" step="1" max="1000000" inputmode="numeric" placeholder="اختیاری"></label>
+            </fieldset>
+          </div>
+          <label class="comparison-note-label">یادداشت کیفیت یا نتیجهٔ تست <input id="comparison-note" maxlength="400" placeholder="اختیاری"></label>
+          <div class="comparison-actions">
+            <button type="submit" class="primary">محاسبهٔ مقایسه</button>
+            <button id="comparison-save" type="button" disabled>ذخیرهٔ نتیجه</button>
+          </div>
+        </form>
+        <p id="comparison-error" role="status" class="analysis-muted"></p>
+        <div id="comparison-result"></div>
+      </details>
+      <section id="comparison-saved-section" class="comparison-history" hidden>
+        <h3>تغییرهای ثبت‌شده</h3>
+        <div id="comparison-history"></div>
+      </section>
     </section>
 
     <footer>

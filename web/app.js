@@ -1,4 +1,5 @@
 import {LIVE_CODEX as local} from "./runtime.js";
+import {setupInsights} from "./insights.js";
 
 const el = (id) => document.getElementById(id);
 const fa = new Intl.NumberFormat("fa");
@@ -23,6 +24,7 @@ let busy = false;
 let refreshBusy = false;
 let shown = [];
 let writeQueue = Promise.resolve();
+const emptyRecords = [];
 
 function notice(message, error=false) {
   el("notice").textContent = message;
@@ -108,6 +110,30 @@ async function cleanCodex(report, fromLive) {
 }
 
 const currentCodex = () => live || state.snapshot;
+
+function insightRows(source) {
+  if (source === "codex") {
+    return (currentCodex()?.sessions || []).map(row=>({...row,projectName:row.project_name}));
+  }
+  const links=new Map(state.links);
+  return state.chats.map(row=>{
+    const link=links.get(row.id);
+    return {...row,project:link?.id || missing,projectName:sumsByProject.get(link?.id) || link?.name || projectName};
+  });
+}
+
+const insights=setupInsights({
+  rowsFor:insightRows,
+  range:()=>({from:el("since").value,to:el("until").value,project:el("project").value}),
+  records:()=>state.experiments || emptyRecords,
+  save:(record)=>update(current=>{
+    const experiments=[...(current.experiments || [])];
+    const index=experiments.findIndex(item=>item.id===record.id);
+    if (index<0) experiments.push(record);
+    else experiments[index]=record;
+    return {...current,experiments};
+  }),
+});
 
 function syncProjects() {
   const select = el("project");
@@ -287,6 +313,7 @@ function render() {
     : "فایل ZIP رسمی یا JSON گفتگو را انتخاب کن.";
   el("save-codex").hidden=!currentCodex();
   renderTable(result);renderChart(result.dates);
+  insights.refresh();
 }
 
 async function refresh() {
@@ -384,7 +411,7 @@ el("save-codex").onclick=()=>{
 };
 el("export").onclick=saveCSV;
 el("forget").onclick=async()=>{
-  if (!confirm("فایل‌های واردشده و پیوندهای پروژه از حافظهٔ همین مرورگر پاک شوند؟")) return;
+  if (!confirm("داده‌های واردشده، پیوندهای پروژه و مقایسه‌ها از حافظهٔ همین مرورگر پاک شوند؟")) return;
   try {await update(()=>({chats:[],links:[],snapshot:null}));notice("داده‌های واردشده پاک شدند.");}
   catch(error) {notice(error.message,true);}
 };

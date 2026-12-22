@@ -7,6 +7,8 @@ const assets = new Map([
   ["/index.html", ["index.html", "text/html"]],
   ["/style.css", ["style.css", "text/css"]],
   ["/app.js", ["app.js", "text/javascript"]],
+  ["/analysis.js", ["analysis.js", "text/javascript"]],
+  ["/insights.js", ["insights.js", "text/javascript"]],
   ["/runtime.js", ["runtime.js", "text/javascript"]],
   ["/mark.svg", ["mark.svg", "image/svg+xml"]],
   ["/import-worker.js", ["import-worker.js", "text/javascript"]],
