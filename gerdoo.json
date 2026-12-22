@@ -1,0 +1,8 @@
+{
+  "name": "token-taraz",
+  "framework": "node",
+  "port": 8080,
+  "build_command": "npm ci --include=dev && npm run build && npm run package",
+  "start_command": "npm start",
+  "health_path": "/healthz"
+}

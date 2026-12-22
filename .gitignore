@@ -1,0 +1,9 @@
+node_modules/
+dist/
+web/import-worker.js
+__pycache__/
+*.sqlite*
+.gerdoo
+*.zip
+.env*
+verification.json

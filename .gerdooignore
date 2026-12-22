@@ -1,0 +1,12 @@
+.git/
+.github/
+.gerdoo
+node_modules/
+dist/
+__pycache__/
+*.sqlite*
+*.zip
+*.log
+.env*
+verification.json
+web/import-worker.js

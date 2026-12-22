@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>تراز توکن | مصرف Codex و ChatGPT</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="brand" href="./"><img src="mark.svg" alt="" width="32" height="32"><b>تراز توکن</b></a>
+      <div id="status" class="status" role="status">در حال آماده‌سازی</div>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="heading">
+      <div><h1>مصرف توکن‌هایت را<br>در یک جا ببین.</h1>
+      <p>مصرف ثبت‌شدهٔ Codex و برآورد متن چت‌های ChatGPT، به تفکیک پروژه.</p></div>
+      <div class="import">
+        <button id="import-chat" class="primary" type="button">واردکردن خروجی ChatGPT <span aria-hidden="true">↙</span></button>
+        <input id="chat-file" type="file" accept=".zip,.json,application/zip,application/json" multiple hidden>
+        <details id="data-menu">
+          <summary>داده‌ها و فایل‌ها</summary>
+          <div class="menu">
+            <button id="import-codex" type="button">واردکردن گزارش Codex</button>
+            <button id="save-codex" type="button" hidden>ذخیرهٔ گزارش قابل‌انتقال Codex</button>
+            <button id="export" type="button" disabled>CSV جدول فعلی</button>
+            <button id="forget" type="button">پاک‌کردن داده‌های واردشده</button>
+          </div>
+        </details>
+        <input id="codex-file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+
+    <section class="stats" aria-label="خلاصهٔ مصرف">
+      <article class="codex"><h2><i></i> Codex <small>ثبت‌شده در لاگ</small></h2>
+        <strong id="total">—</strong><p id="coverage">در حال بارگذاری</p>
+        <div class="decoration" aria-hidden="true"></div>
+      </article>
+      <article class="chatgpt"><h2><i></i> ChatGPT <small>تخمین متن چت</small></h2>
+        <strong id="estimate">—</strong><p id="estimate-detail">فایل ZIP رسمی یا JSON گفتگو را انتخاب کن.</p>
+        <div class="decoration" aria-hidden="true"></div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <div class="views" aria-label="نوع گزارش">
+          <button type="button" id="projects-view" aria-pressed="true">پروژه‌ها</button>
+          <button type="button" id="codex-view" aria-pressed="false">چت‌های Codex</button>
+          <button type="button" id="chatgpt-view" aria-pressed="false">چت‌های ChatGPT</button>
+        </div>
+        <input type="search" id="search" aria-label="جست‌وجو در جدول" placeholder="جست‌وجو">
+      </div>
+      <div class="filters" aria-label="فیلتر گزارش">
+        <label>پروژه <select id="project"><option value="">همهٔ پروژه‌ها</option></select></label>
+        <label>از <input type="date" id="since" dir="ltr"></label>
+        <label>تا <input type="date" id="until" dir="ltr"></label>
+        <button id="clear" type="button">پاک‌کردن فیلتر</button>
+      </div>
+      <div class="table-scroll"><table><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
+    </section>
+
+    <section class="panel trends">
+      <div class="section-head">
+        <h2>روند توکن‌ها</h2>
+        <div class="legend"><span><i></i> Codex</span><span><i></i> ChatGPT</span></div>
+      </div>
+      <p class="chart-note">مقیاس هر منبع مستقل است. برای انتخاب بازه روی ستون بزن.</p>
+      <div id="chart" aria-label="نمودار مصرف در بازهٔ انتخابی"></div>
+    </section>
+
+    <footer>
+      <span>فایل‌ها در همین مرورگر پردازش می‌شوند. تاریخ گزارش بر مبنای UTC است.</span>
+      <a id="windows" href="windows.zip" download hidden>دریافت پایشگر ویندوز ↓</a>
+      <a href="https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data" target="_blank" rel="noopener noreferrer">راهنمای دریافت خروجی رسمی ↗</a>
+    </footer>
+  </main>
+</body>
+</html>
