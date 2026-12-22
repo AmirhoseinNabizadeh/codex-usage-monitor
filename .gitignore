@@ -1,6 +1,7 @@
 node_modules/
 dist/
 web/import-worker.js
+extension/meter.js
 __pycache__/
 *.sqlite*
 .gerdoo

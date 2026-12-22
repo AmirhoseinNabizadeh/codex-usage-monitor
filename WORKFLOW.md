@@ -31,6 +31,8 @@ flowchart LR
 | src/import-worker.js | خواندن ZIP و JSON و اجرای شمارش در Web Worker |
 | web/ | رابط، نمودار و CSV، فیلتر، پیوند پروژه و IndexedDB |
 | web/analysis.js و web/insights.js | رتبه‌بندی جداگانه، پیشنهادهای مبتنی بر شمارنده‌ها، مقایسهٔ بازه‌ها و نمایش آزمایش‌های ذخیره‌شده |
+| manage_codex.py و web/controls.js | هشدار بودجه، اجرای محلی با App Server و توقف فقط اجرای تحت مدیریت داشبورد |
+| extension/ و src/prompt-guard.js | شمارش و هشدار پیش از ارسال متن پرامپت در مرورگر، با تنظیمات محلی |
 | server.mjs و gerdoo.json | ارائهٔ نسخهٔ عمومی و تنظیمات انتشار |
 | scripts/package.mjs | ساخت بستهٔ ویندوز از فایل‌های مشخص برنامه |
 

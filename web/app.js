@@ -1,5 +1,7 @@
 import {LIVE_CODEX as local} from "./runtime.js";
 import {setupInsights} from "./insights.js";
+import {setupControls} from "./controls.js";
+import {demoData} from "./demo.js";
 
 const el = (id) => document.getElementById(id);
 const fa = new Intl.NumberFormat("fa");
@@ -25,6 +27,7 @@ let refreshBusy = false;
 let shown = [];
 let writeQueue = Promise.resolve();
 const emptyRecords = [];
+let demo = false;
 
 function notice(message, error=false) {
   el("notice").textContent = message;
@@ -109,14 +112,25 @@ async function cleanCodex(report, fromLive) {
   return {format:filesKind,sessions:[...rows.values()],captured:text(report.captured || report.scanned,"")};
 }
 
-const currentCodex = () => live || state.snapshot;
+const realCodex = () => live || state.snapshot;
+const currentCodex = () => demo ? demoData : realCodex();
+const currentChats = () => demo ? demoData.chats : state.chats;
+const currentLinks = () => demo ? demoData.links : state.links;
+
+const controls=setupControls({local,todayUsage:()=>{
+  const report=realCodex();
+  if (!report?.sessions.length) return null;
+  const today=new Date().toISOString().slice(0,10);
+  const entries=report.sessions.map(row=>row.days[today]).filter(Boolean);
+  return live || entries.length ? entries.reduce((sum,counts)=>sum+counts[5],0) : null;
+}});
 
 function insightRows(source) {
   if (source === "codex") {
     return (currentCodex()?.sessions || []).map(row=>({...row,projectName:row.project_name}));
   }
-  const links=new Map(state.links);
-  return state.chats.map(row=>{
+  const links=new Map(currentLinks());
+  return currentChats().map(row=>{
     const link=links.get(row.id);
     return {...row,project:link?.id || missing,projectName:sumsByProject.get(link?.id) || link?.name || projectName};
   });
@@ -126,7 +140,7 @@ const insights=setupInsights({
   rowsFor:insightRows,
   range:()=>({from:el("since").value,to:el("until").value,project:el("project").value}),
   records:()=>state.experiments || emptyRecords,
-  save:(record)=>update(current=>{
+  save:(record)=>demo ? Promise.reject(new Error("ذخیرهٔ دادهٔ آزمایشی")) : update(current=>{
     const experiments=[...(current.experiments || [])];
     const index=experiments.findIndex(item=>item.id===record.id);
     if (index<0) experiments.push(record);
@@ -141,7 +155,7 @@ function syncProjects() {
   sumsByProject.clear();
   for (const row of currentCodex()?.sessions || []) sumsByProject.set(row.project,row.project_name);
   // Retain meaningful labels when an imported report is temporarily unavailable.
-  for (const [,link] of state.links) if (!sumsByProject.has(link.id)) sumsByProject.set(link.id,link.name);
+  for (const [,link] of currentLinks()) if (!sumsByProject.has(link.id)) sumsByProject.set(link.id,link.name);
   select.replaceChildren(new Option("همهٔ پروژه‌ها",""));
   for (const [id,name] of [...sumsByProject].sort(([,a],[,b]) => a.localeCompare(b,"fa"))) select.add(new Option(name,id));
   if (!sumsByProject.has(missing)) select.add(new Option(projectName,missing));
@@ -151,7 +165,7 @@ function syncProjects() {
 function collect() {
   const from=el("since").value, to=el("until").value, selected=el("project").value;
   const dates=new Map(), groups=new Map(), codex=[], chatgpt=[];
-  const links=new Map(state.links);
+  const links=new Map(currentLinks());
   const include = (day) => (!from || day >= from) && (!to || day <= to) && (day !== "undated" || (!from && !to));
   const accumulate = (item, source) => {
     const isCodex = source === "codex";
@@ -183,7 +197,7 @@ function collect() {
     groups.set(project,group);
   };
   for (const item of currentCodex()?.sessions || []) accumulate(item,"codex");
-  for (const item of state.chats) accumulate(item,"chatgpt");
+  for (const item of currentChats()) accumulate(item,"chatgpt");
   return {codex,chatgpt,groups:[...groups.values()],dates:[...dates].sort(([a],[b])=>a.localeCompare(b))};
 }
 
@@ -207,6 +221,7 @@ function linkSelect(row) {
   select.add(new Option(projectName,missing));
   for (const [key,name] of sumsByProject) if (key!==missing) select.add(new Option(name,key));
   select.value=row.project;
+  select.disabled=demo;
   select.addEventListener("change",async()=>{
     const chosen=select.value;
     select.disabled=true;
@@ -267,7 +282,7 @@ function renderTable(result) {
   }
   if (!shown.length) {
     const empty=body.insertRow().insertCell(); empty.colSpan=cols.length; empty.className="empty";
-    if (!currentCodex() && !state.chats.length) empty.textContent="برای شروع، خروجی ChatGPT یا گزارش قابل‌انتقال Codex را وارد کن.";
+    if (!currentCodex()?.sessions.length && !currentChats().length) empty.textContent="برای شروع، خروجی ChatGPT یا گزارش قابل‌انتقال Codex را وارد کن.";
     else empty.textContent="با این فیلترها ردیفی پیدا نشد.";
   }
   el("export").disabled=!shown.length;
@@ -307,13 +322,16 @@ function render() {
   el("coverage").textContent=currentCodex()
     ? fa.format(result.codex.length)+" چت · "+fa.format(codex[0]-codex[1])+" ورودی بدون کش"+(codex[0]?" · "+pct.format(codex[1]/codex[0])+" سهم کش":"")
     : "از «داده‌ها و فایل‌ها» گزارش Codex را وارد کن.";
-  el("estimate").textContent=state.chats.length?fa.format(gpt[0]+gpt[1]):"—";
-  el("estimate-detail").textContent=state.chats.length
+  el("estimate").textContent=currentChats().length?fa.format(gpt[0]+gpt[1]):"—";
+  el("estimate-detail").textContent=currentChats().length
     ? fa.format(result.chatgpt.length)+" چت · "+fa.format(gpt[0])+" متن کاربر · "+fa.format(gpt[1])+" متن دستیار"
     : "فایل ZIP رسمی یا JSON گفتگو را انتخاب کن.";
-  el("save-codex").hidden=!currentCodex();
+  el("save-codex").hidden=demo || !realCodex();
+  el("data-setup").hidden=demo || Boolean(realCodex()?.sessions.length || state.chats.length);
+  el("demo-banner").hidden=!demo;
   renderTable(result);renderChart(result.dates);
   insights.refresh();
+  controls.updateDaily();
 }
 
 async function refresh() {
@@ -324,6 +342,7 @@ async function refresh() {
     if (!response.ok || !response.headers.get("Content-Type")?.includes("application/json")) throw new Error("No local API");
     const data=await response.json();
     live=await cleanCodex(data,true);
+    controls.folders(data.sessions.map(row=>row.cwd));
     el("status").textContent="پایش زندهٔ Codex";
     if (data.failures || data.unreadable || data.forks || data.duplicates) {
       notice("وضعیت لاگ Codex · "+fa.format(data.failures)+" فایل ناخوانا · "+fa.format(data.unreadable)+
@@ -353,6 +372,7 @@ async function importChat(files) {
   busy=true;el("import-chat").disabled=true;notice("در حال خواندن فایل در مرورگر…");
   try {
     const {chats,skipped}=await runImport(files);
+    demo=false;
     await update(current=>{
       const merged=new Map(current.chats.map(chat=>[chat.id,chat]));
       for (const chat of chats) {
@@ -394,21 +414,32 @@ for (const id of ["project","since","until"]) el(id).addEventListener("change",r
 el("search").addEventListener("input",()=>renderTable(collect()));
 el("clear").onclick=()=>{for (const id of ["project","since","until","search"]) el(id).value="";render();};
 el("import-chat").onclick=()=>el("chat-file").click();
+el("setup-chat").onclick=()=>el("chat-file").click();
 el("chat-file").onchange=({target})=>{const files=[...target.files];target.value="";void importChat(files);};
 el("import-codex").onclick=()=>el("codex-file").click();
+el("setup-codex").onclick=()=>el("codex-file").click();
 el("codex-file").onchange=async({target})=>{
   const file=target.files[0];target.value="";
   if (!file) return;
   try {
     if (file.size>64*1024*1024) throw new Error("حجم گزارش Codex بیشتر از ۶۴ مگابایت است.");
     const snapshot=await cleanCodex(JSON.parse(await file.text()),false);
+    demo=false;
     await update(current=>({...current,snapshot}));
     notice(live?"گزارش ذخیره شد. این صفحه فعلاً لاگ زندهٔ Codex را نمایش می‌دهد.":"گزارش Codex در همین مرورگر ذخیره شد.");
   } catch(error) {notice(error.message,true);}
 };
 el("save-codex").onclick=()=>{
-  if (currentCodex()) saveFile([JSON.stringify(currentCodex())],"codex-usage-report.json","application/json");
+  if (!demo && realCodex()) saveFile([JSON.stringify(realCodex())],"codex-usage-report.json","application/json");
 };
+function toggleDemo(enabled) {
+  demo=enabled;
+  for (const id of ["project","since","until","search"]) el(id).value="";
+  syncProjects();
+  tab("projects");
+}
+el("show-demo").onclick=()=>toggleDemo(true);
+el("hide-demo").onclick=()=>toggleDemo(false);
 el("export").onclick=saveCSV;
 el("forget").onclick=async()=>{
   if (!confirm("داده‌های واردشده، پیوندهای پروژه و مقایسه‌ها از حافظهٔ همین مرورگر پاک شوند؟")) return;
@@ -422,6 +453,10 @@ try {
 } catch { notice("حافظهٔ محلی مرورگر در دسترس نیست. واردکردن فایل در این حالت ذخیره نمی‌شود.",true); }
 el("status").textContent="پردازش در مرورگر";
 el("windows").hidden=local;
+el("setup-local").hidden=local;
+el("data-setup-copy").textContent=local
+  ? "پایشگر لاگ‌های موجود ویندوز را می‌خواند. برای تحلیل متن ChatGPT، خروجی رسمی آن را وارد کن."
+  : "برای دیدن دادهٔ واقعی، خروجی ChatGPT یا گزارش Codex را وارد کن. گزارش Codex از منوی «داده‌ها و فایل‌ها» در پایشگر ویندوز قابل دریافت است.";
 syncProjects();render();
 void refresh();
 setInterval(()=>{if (local && !document.hidden) void refresh();},12000);

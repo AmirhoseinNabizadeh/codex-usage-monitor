@@ -1,10 +1,10 @@
 {
   "name": "codex-usage-monitor",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/import-worker.js --bundle --format=esm --platform=browser --target=es2022 --legal-comments=inline --outfile=web/import-worker.js",
+    "build": "esbuild src/import-worker.js --bundle --format=esm --platform=browser --target=es2022 --legal-comments=inline --outfile=web/import-worker.js && esbuild src/prompt-guard.js --bundle --format=iife --platform=browser --target=es2022 --legal-comments=inline --outfile=extension/meter.js",
     "package": "node scripts/package.mjs",
     "start": "node server.mjs",
     "test": "node --test tests/*.test.js"

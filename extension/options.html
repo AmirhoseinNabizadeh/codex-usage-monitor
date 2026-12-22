@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>تنظیمات تراز توکن</title><link rel="stylesheet" href="meter.css">
+ <script src="options.js" defer></script>
+</head>
+<body class="taraz-settings">
+ <h1>هشدار پرامپت ChatGPT</h1>
+ <form>
+  <label>سقف تخمینی توکن هر پیش‌نویس <input id="limit" type="number" required min="1" max="100000" value="2000"></label>
+  <label><input id="confirm" type="checkbox" checked> پیش از ارسال پرامپت بلند، تأیید بگیر</label>
+  <button type="submit">ذخیره</button>
+ </form>
+ <p id="status" role="status"></p>
+ <p>فقط متن قابل‌مشاهدهٔ کادر پیام روی دستگاه شمرده می‌شود.</p>
+</body>
+</html>

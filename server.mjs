@@ -9,10 +9,13 @@ const assets = new Map([
   ["/app.js", ["app.js", "text/javascript"]],
   ["/analysis.js", ["analysis.js", "text/javascript"]],
   ["/insights.js", ["insights.js", "text/javascript"]],
+  ["/controls.js", ["controls.js", "text/javascript"]],
+  ["/demo.js", ["demo.js", "text/javascript"]],
   ["/runtime.js", ["runtime.js", "text/javascript"]],
   ["/mark.svg", ["mark.svg", "image/svg+xml"]],
   ["/import-worker.js", ["import-worker.js", "text/javascript"]],
   ["/windows.zip", ["../dist/Codex-Usage-Monitor-Windows.zip", "application/zip"]],
+  ["/chatgpt-extension.zip", ["../dist/Taraz-ChatGPT-Prompt-Guard.zip", "application/zip"]],
 ]);
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || "0.0.0.0";
@@ -34,7 +37,7 @@ createServer(async (req, res) => {
     const path = new URL("./web/"+name,import.meta.url);
     const {size} = await stat(path);
     const headers = {"Content-Type": mime, "Content-Length": size, "Cache-Control": "no-cache"};
-    if (mime === "application/zip") headers["Content-Disposition"] = 'attachment; filename="Codex-Usage-Monitor-Windows.zip"';
+    if (mime === "application/zip") headers["Content-Disposition"] = 'attachment; filename="'+name.split("/").at(-1)+'"';
     else headers["Content-Type"] += "; charset=utf-8";
     res.writeHead(200,headers);
     if (req.method === "HEAD") res.end();

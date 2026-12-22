@@ -21,6 +21,7 @@
       <div><h1>مصرف توکن‌هایت را<br>در یک جا ببین.</h1>
       <p>مصرف ثبت‌شدهٔ Codex و برآورد متن چت‌های ChatGPT، به تفکیک پروژه.</p></div>
       <div class="import">
+        <a class="analysis-jump" href="#budget">بودجه و هشدار</a>
         <a class="analysis-jump" href="#analysis">تحلیل مصرف</a>
         <button id="import-chat" class="primary" type="button">واردکردن خروجی ChatGPT <span aria-hidden="true">↙</span></button>
         <input id="chat-file" type="file" accept=".zip,.json,application/zip,application/json" multiple hidden>
@@ -38,6 +39,21 @@
     </section>
 
     <p id="notice" role="status" aria-live="polite" hidden></p>
+
+    <section id="data-setup" class="panel setup-panel" aria-labelledby="data-setup-title" hidden>
+      <h2 id="data-setup-title">دادهٔ مصرفت را اضافه کن</h2>
+      <p id="data-setup-copy"></p>
+      <div>
+        <a id="setup-local" class="analysis-jump" href="http://127.0.0.1:8765/">بازکردن پایشگر ویندوز</a>
+        <button id="setup-codex" type="button">واردکردن گزارش Codex</button>
+        <button id="setup-chat" type="button">واردکردن خروجی ChatGPT</button>
+        <button id="show-demo" type="button">دیدن نمونهٔ آزمایشی</button>
+      </div>
+    </section>
+    <div id="demo-banner" class="demo-banner" hidden>
+      <span>نمایش دادهٔ آزمایشی · اعداد مربوط به حساب تو نیستند.</span>
+      <button id="hide-demo" type="button">خروج از نمونه</button>
+    </div>
 
     <section class="stats" aria-label="خلاصهٔ مصرف">
       <article class="codex"><h2><i></i> Codex <small>ثبت‌شده در لاگ</small></h2>
@@ -75,6 +91,64 @@
       </div>
       <p class="chart-note">مقیاس هر منبع مستقل است. برای انتخاب بازه روی ستون بزن.</p>
       <div id="chart" aria-label="نمودار مصرف در بازهٔ انتخابی"></div>
+    </section>
+
+    <section id="budget" class="panel budget-panel" aria-labelledby="budget-title">
+      <div class="section-head"><h2 id="budget-title">بودجه و هشدار</h2></div>
+      <div class="budget-grid">
+        <section>
+          <h3>بودجهٔ روزانهٔ Codex</h3>
+          <p class="analysis-muted">بر اساس توکن‌های ثبت‌شدهٔ امروز به وقت UTC. هشدار از ۸۰٪ بودجه شروع می‌شود.</p>
+          <form id="daily-form">
+            <label>توکن در روز <input id="daily-budget" type="number" min="1" max="1000000000" placeholder="عدد دلخواه" inputmode="numeric"></label>
+            <button type="submit">ذخیرهٔ بودجه</button>
+          </form>
+          <p id="daily-status" role="status"></p>
+          <progress id="daily-meter" aria-label="سهم مصرف روزانه از بودجه" hidden></progress>
+          <p id="daily-notice" class="analysis-muted" role="status"></p>
+        </section>
+        <section>
+          <h3>هشدار پیش از ارسال در ChatGPT</h3>
+          <p class="analysis-muted">افزونهٔ Chrome و Edge هنگام نوشتن یا چسباندن متن، طول پیش‌نویس را روی همان صفحه نشان می‌دهد.</p>
+          <a class="analysis-jump" href="https://token-taraz.gerdoo.app/chatgpt-extension.zip" download>دانلود افزونهٔ هشدار</a>
+          <details>
+            <summary>نصب افزونه</summary>
+            <p>ZIP را استخراج کن. در <bdi>chrome://extensions</bdi> یا <bdi>edge://extensions</bdi> حالت توسعه‌دهنده را فعال کن، <bdi>Load unpacked</bdi> را بزن و پوشهٔ استخراج‌شدهٔ افزونه را انتخاب کن. صفحهٔ ChatGPT را تازه کن. سقف پیش‌فرض ۲٬۰۰۰ توکن است و از تنظیمات افزونه قابل تغییر است.</p>
+          </details>
+        </section>
+      </div>
+      <div id="manage-online" class="manage-online" hidden>
+        <h3>کنترل اجرای Codex روی ویندوز</h3>
+        <p class="analysis-muted">برای شروع یا توقف اجرا، نسخهٔ محلی را روی همان دستگاه باز کن.</p>
+        <a class="analysis-jump" href="http://127.0.0.1:8765/#budget">رفتن به داشبورد محلی</a>
+        <a class="analysis-jump" href="windows.zip" download>دانلود پایشگر ویندوز</a>
+      </div>
+      <div id="manage-local" hidden>
+        <h3>اجرای تحت مدیریت داشبورد</h3>
+        <p class="analysis-muted">می‌توانی اجرای تازه‌ای را که اینجا شروع می‌کنی متوقف کنی. کنترل چت‌های از قبل فعال در Codex از خود Codex انجام می‌شود. شمارش هر اجرا پس از گزارش مدل تازه می‌شود و توقف خودکار ممکن است پس از عبور از سقف رخ دهد.</p>
+        <form id="run-form">
+          <label>پوشهٔ پروژه <input id="run-folder" list="known-folders" required maxlength="2048" dir="auto" placeholder="مسیر کامل پوشه"></label>
+          <datalist id="known-folders"></datalist>
+          <label>درخواست Codex <textarea id="run-prompt" required maxlength="16000" rows="3" dir="auto" placeholder="کاری که می‌خواهی انجام شود"></textarea></label>
+          <div class="run-options">
+            <label>بودجهٔ این اجرا <input id="run-budget" type="number" min="1" max="1000000000" placeholder="اختیاری"></label>
+            <label><input id="run-autostop" type="checkbox"> توقف خودکار در حد بودجه</label>
+            <label><input id="run-write" type="checkbox"> اجازهٔ ویرایش فایل‌های پروژه</label>
+          </div>
+          <div class="comparison-actions">
+            <button id="run-start" type="submit" class="primary" disabled>شروع اجرای Codex</button>
+            <button id="run-stop" type="button" class="stop-button" hidden>متوقف کردن اجرا</button>
+          </div>
+        </form>
+        <p id="run-status" role="status" class="analysis-muted">در حال بررسی Codex…</p>
+        <p id="run-notice" role="status" class="analysis-muted"></p>
+        <div id="run-feedback" hidden>
+          <p id="run-usage" role="status"></p>
+          <progress id="run-meter" aria-label="سهم اجرای Codex از بودجه" hidden></progress>
+          <p id="run-error" role="status" class="analysis-muted"></p>
+          <pre id="run-output" dir="auto" hidden></pre>
+        </div>
+      </div>
     </section>
 
     <section class="panel analysis-panel" id="analysis" aria-labelledby="analysis-title">
@@ -138,5 +212,9 @@
       <a href="https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data" target="_blank" rel="noopener noreferrer">راهنمای دریافت خروجی رسمی ↗</a>
     </footer>
   </main>
+  <aside id="budget-alert" class="budget-alert" hidden>
+    <span id="budget-alert-text" role="status"></span>
+    <button id="budget-alert-close" type="button" aria-label="بستن هشدار">×</button>
+  </aside>
 </body>
 </html>

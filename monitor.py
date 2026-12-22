@@ -18,6 +18,7 @@ import subprocess
 from threading import Lock, Timer
 from urllib.parse import urlsplit
 import webbrowser
+from manage_codex import ManagedCodex
 
 
 HERE = Path(__file__).resolve().parent
@@ -318,6 +319,30 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "CodexUsageMonitor/1.0"
     sys_version = ""
 
+    def do_POST(self):
+        host = f"127.0.0.1:{self.server.server_port}"
+        if (self.headers.get("Host") != host or self.headers.get("Origin") != f"http://{host}"
+                or self.headers.get_content_type() != "application/json"):
+            self.send_error(403)
+            return
+        route = urlsplit(self.path).path
+        if route not in {"/api/runs/start", "/api/runs/stop"}:
+            self.send_error(404)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 100000:
+                raise ValueError("اندازهٔ درخواست معتبر نیست.")
+            params = json.loads(self.rfile.read(length))
+            if not isinstance(params, dict):
+                raise ValueError("درخواست معتبر نیست.")
+            controller = self.server.controller
+            result = controller.start(params) if route.endswith("/start") else controller.stop(params.get("id"))
+        except (ValueError, OSError) as error:
+            self.respond(400, json.dumps({"error":str(error)[:500]}, ensure_ascii=False).encode(), "application/json")
+            return
+        self.respond(200, json.dumps(result, ensure_ascii=False).encode(), "application/json")
+
     def do_GET(self):
         if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
             self.send_error(403)
@@ -327,7 +352,9 @@ class Handler(BaseHTTPRequestHandler):
                   "/style.css": ("style.css", "text/css"), "/mark.svg": ("mark.svg", "image/svg+xml"),
                   "/import-worker.js": ("import-worker.js", "text/javascript"),
                   "/analysis.js": ("analysis.js", "text/javascript"),
-                  "/insights.js": ("insights.js", "text/javascript")}
+                  "/insights.js": ("insights.js", "text/javascript"),
+                  "/controls.js": ("controls.js", "text/javascript"),
+                  "/demo.js": ("demo.js", "text/javascript")}
         if route == "/favicon.ico":
             self.send_response(204)
             self.end_headers()
@@ -342,6 +369,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(503, "Could not read local usage")
                 return
             mime = "application/json"
+        elif route == "/api/runs":
+            data = json.dumps(self.server.controller.snapshot(), ensure_ascii=False).encode()
+            mime = "application/json"
         elif route in assets:
             name, mime = assets[route]
             try:
@@ -352,7 +382,10 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
             return
-        self.send_response(200)
+        self.respond(200, data, mime)
+
+    def respond(self, status, data, mime):
+        self.send_response(status)
         self.send_header("Content-Type", mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
@@ -382,7 +415,7 @@ def open_existing(port):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Local read-only Codex usage monitor")
+    parser = argparse.ArgumentParser(description="Local Codex usage monitor and managed runs")
     parser.add_argument("--home", type=Path, default=HOME)
     parser.add_argument("--cache", type=Path, default=CACHE)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -414,6 +447,7 @@ def main():
             parser.error(f"Could not bind to 127.0.0.1:{args.port}: {error}")
         with server:
             server.home, server.cache = args.home, args.cache
+            server.controller = ManagedCodex(args.home)
             url = f"http://127.0.0.1:{server.server_port}"
             print(f"Codex Monitor: {url}  (Ctrl+C to stop)", flush=True)
             if args.open:
@@ -422,6 +456,8 @@ def main():
                 server.serve_forever()
             except KeyboardInterrupt:
                 pass
+            finally:
+                server.controller.close()
     return 0
 
 

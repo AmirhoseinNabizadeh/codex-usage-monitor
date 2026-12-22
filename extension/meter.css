@@ -1,0 +1,7 @@
+.taraz-prompt-meter{direction:rtl;box-sizing:border-box;font:13px/1.6 Tahoma,sans-serif;background:#f5edf9;color:#382655;border:1px solid #ded5e5;padding:5px 10px;margin:5px 0;border-radius:8px}
+.taraz-prompt-meter[data-warning=true]{background:#fff0dc;color:#7f320d;border-color:#df985d}
+.taraz-settings{box-sizing:border-box;min-width:300px;padding:12px 15px;font:13px/1.7 Tahoma,sans-serif;background:#fffcf7;color:#382655}
+.taraz-settings h1{font-size:16px}
+.taraz-settings form label{display:block;margin-bottom:9px}
+.taraz-settings input[type=number]{width:85px}
+.taraz-settings button,.taraz-settings input[type=number]{font:inherit;padding:3px 7px}
