@@ -7,6 +7,7 @@ const tokenOptions = {disallowedSpecial:new Set()};
 let settings = {limit:2000,confirmSend:true};
 let timer, meter, last, measured, pending, approvedButton;
 let canceled = false;
+const status = globalThis.tarazGuardStatus ?? {stage:"bootstrap",editor:false,guard:false,error:""};
 
 function editors() {
   return [...document.querySelectorAll(editorSelector)].filter(field =>
@@ -25,7 +26,7 @@ function measure(field) {
   const draft = field instanceof HTMLTextAreaElement ? field.value : field.innerText;
   if (draft !== last) {
     last=draft;
-    measured=draft.length>120000 ? null : countTokens(draft,tokenOptions);
+    measured=!draft.trim() ? 0 : draft.length>120000 ? null : countTokens(draft,tokenOptions);
     canceled=false;
   }
   return measured;
@@ -40,6 +41,8 @@ function wording(total) {
 function report() {
   const fields=editors();
   const field=fields.find(item=>item.contains(document.activeElement)) || fields.at(-1);
+  status.editor=Boolean(field);
+  status.guard=Boolean(field && settings.confirmSend && matchingSend(field));
   if (!field) {
     meter?.remove();
     last=measured=null;
@@ -54,14 +57,18 @@ function report() {
   if (anchor.nextElementSibling!==meter) anchor.after(meter);
   const total=measure(field);
   meter.dataset.warning=String(total===null || total>settings.limit);
-  meter.dataset.guard=String(settings.confirmSend && Boolean(matchingSend(field)));
+  meter.dataset.guard=String(status.guard);
   const label=wording(total)+(canceled?" · ارسال لغو شد.":"");
   if (meter.textContent!==label) meter.textContent=label;
 }
 
 function queue() {
   if (timer!==undefined) return;
-  timer=setTimeout(()=>{timer=undefined;report();},100);
+  timer=setTimeout(()=>{
+    timer=undefined;
+    try {report();status.error="";}
+    catch(error) {status.error=error instanceof Error ? error.name : "RenderError";}
+  },100);
 }
 
 function enabled(button) {
@@ -118,7 +125,7 @@ function beforeSend(event, field, button) {
   dialog.showModal();
 }
 
-for (const name of ["input","focusin"]) {
+for (const name of ["input","focusin","paste","compositionend"]) {
   window.addEventListener(name,event=>{
     if (event.target instanceof Element && event.target.closest(editorSelector)) queue();
   },true);
@@ -145,14 +152,27 @@ window.addEventListener("submit",event=>{
   if (field) beforeSend(event,field,button);
 },true);
 
-new MutationObserver(records=>{
-  if (records.some(record=>record.target!==meter && !meter?.contains(record.target))) queue();
-}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-label","data-testid"]});
-chrome.storage.local.get(settings).then(values=>{settings=values;queue();}).catch(()=>{});
-chrome.storage.onChanged.addListener((changes,area)=>{
-  if (area!=="local") return;
-  if (changes.limit) settings.limit=changes.limit.newValue ?? 2000;
-  if (changes.confirmSend) settings.confirmSend=changes.confirmSend.newValue ?? true;
+function start() {
+  const root=document.documentElement;
+  if (!root) return;
+  new MutationObserver(records=>{
+    if (records.some(record=>record.target!==meter && !meter?.contains(record.target))) queue();
+  }).observe(root,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:["aria-label","data-testid","contenteditable"]});
+  status.stage="running";
+  root.dataset.tarazGuardStage=status.stage;
   queue();
-});
-report();
+}
+if (document.documentElement) start();
+else document.addEventListener("DOMContentLoaded",start,{once:true});
+window.addEventListener("pageshow",queue);
+try {
+  chrome.storage.local.get(settings).then(values=>{settings=values;queue();}).catch(()=>{});
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if (area!=="local") return;
+    if (changes.limit) settings.limit=changes.limit.newValue ?? 2000;
+    if (changes.confirmSend) settings.confirmSend=changes.confirmSend.newValue ?? true;
+    queue();
+  });
+} catch {
+  // The prompt guard can still use its safe default threshold when storage is unavailable.
+}

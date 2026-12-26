@@ -7,7 +7,7 @@ const windows = [
   "web/index.html","web/app.js","web/analysis.js","web/insights.js","web/controls.js","web/demo.js",
   "web/style.css","web/mark.svg","web/runtime.js","web/import-worker.js",
 ];
-const extension = ["manifest.json","meter.js","meter.css","options.html","options.js"];
+const extension = ["manifest.json","bootstrap.js","meter.js","meter.css","options.html","options.js"];
 async function buildZip(filename, entries) {
   const archive=Object.fromEntries(await Promise.all(entries.map(async ([name,file])=>
     [name,new Uint8Array(await readFile(new URL(file,root)))]
