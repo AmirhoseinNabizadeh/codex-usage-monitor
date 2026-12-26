@@ -5,3 +5,10 @@
 .taraz-settings form label{display:block;margin-bottom:9px}
 .taraz-settings input[type=number]{width:85px}
 .taraz-settings button,.taraz-settings input[type=number]{font:inherit;padding:3px 7px}
+.taraz-send-dialog{direction:rtl;width:min(410px,calc(100vw - 32px));box-sizing:border-box;font:14px/1.7 Tahoma,sans-serif;color:#142e33;background:#f7fbfa;border:1px solid #9dbab3;border-radius:16px;padding:22px;box-shadow:0 12px 50px #12222255}
+.taraz-send-dialog::backdrop{background:#07161980}
+.taraz-send-dialog h2{color:#142e33;font-size:18px;font-weight:bold;margin:0 0 7px}
+.taraz-send-dialog p{margin:0 0 16px}
+.taraz-send-dialog div{display:flex;gap:8px}
+.taraz-send-dialog button{font:inherit;border:1px solid #a6c2bb;border-radius:8px;padding:5px 13px;color:#142e33;background:#fff;cursor:pointer}
+.taraz-send-dialog button:first-child{color:#fff;background:#14564e;border-color:#14564e}

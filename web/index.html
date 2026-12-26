@@ -18,11 +18,9 @@
   </header>
   <main class="shell">
     <section class="heading">
-      <div><h1>مصرف توکن‌هایت را<br>در یک جا ببین.</h1>
-      <p>مصرف ثبت‌شدهٔ Codex و برآورد متن چت‌های ChatGPT، به تفکیک پروژه.</p></div>
+      <div><h1>مصرف توکن</h1>
+      <p>گزارش پروژه‌ها و چت‌های Codex و ChatGPT</p></div>
       <div class="import">
-        <a class="analysis-jump" href="#budget">بودجه و هشدار</a>
-        <a class="analysis-jump" href="#analysis">تحلیل مصرف</a>
         <button id="import-chat" class="primary" type="button">واردکردن خروجی ChatGPT <span aria-hidden="true">↙</span></button>
         <input id="chat-file" type="file" accept=".zip,.json,application/zip,application/json" multiple hidden>
         <details id="data-menu">
@@ -37,6 +35,11 @@
         <input id="codex-file" type="file" accept=".json,application/json" hidden>
       </div>
     </section>
+    <nav class="dashboard-nav" aria-label="بخش‌های داشبورد">
+      <a href="#overview" aria-current="page">نمای کلی</a>
+      <a href="#analysis">تحلیل مصرف</a>
+      <a href="#budget">بودجه و هشدار</a>
+    </nav>
 
     <p id="notice" role="status" aria-live="polite" hidden></p>
 
@@ -55,6 +58,7 @@
       <button id="hide-demo" type="button">خروج از نمونه</button>
     </div>
 
+    <div id="overview">
     <section class="stats" aria-label="خلاصهٔ مصرف">
       <article class="codex"><h2><i></i> Codex <small>ثبت‌شده در لاگ</small></h2>
         <strong id="total">—</strong><p id="coverage">در حال بارگذاری</p>
@@ -75,25 +79,29 @@
         </div>
         <input type="search" id="search" aria-label="جست‌وجو در جدول" placeholder="جست‌وجو">
       </div>
+      <details class="filter-details">
+      <summary>فیلتر تاریخ و پروژه <span id="filter-active" hidden>فعال</span></summary>
       <div class="filters" aria-label="فیلتر گزارش">
         <label>پروژه <select id="project"><option value="">همهٔ پروژه‌ها</option></select></label>
         <label>از <input type="date" id="since" dir="ltr"></label>
         <label>تا <input type="date" id="until" dir="ltr"></label>
         <button id="clear" type="button">پاک‌کردن فیلتر</button>
       </div>
+      </details>
       <div class="table-scroll"><table><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
     </section>
 
-    <section class="panel trends">
+    <details class="panel trends">
+      <summary>روند توکن‌ها</summary>
       <div class="section-head">
-        <h2>روند توکن‌ها</h2>
         <div class="legend"><span><i></i> Codex</span><span><i></i> ChatGPT</span></div>
       </div>
       <p class="chart-note">مقیاس هر منبع مستقل است. برای انتخاب بازه روی ستون بزن.</p>
       <div id="chart" aria-label="نمودار مصرف در بازهٔ انتخابی"></div>
-    </section>
+    </details>
+    </div>
 
-    <section id="budget" class="panel budget-panel" aria-labelledby="budget-title">
+    <section id="budget" class="panel budget-panel" aria-labelledby="budget-title" hidden>
       <div class="section-head"><h2 id="budget-title">بودجه و هشدار</h2></div>
       <div class="budget-grid">
         <section>
@@ -151,12 +159,12 @@
       </div>
     </section>
 
-    <section class="panel analysis-panel" id="analysis" aria-labelledby="analysis-title">
+    <section class="panel analysis-panel" id="analysis" aria-labelledby="analysis-title" hidden>
       <div class="section-head">
         <h2 id="analysis-title">تحلیل مصرف</h2>
         <label>منبع <select id="analysis-source"><option value="codex">Codex · ثبت‌شده</option><option value="chatgpt">ChatGPT · تخمینی</option></select></label>
       </div>
-      <p class="analysis-muted">رتبه‌بندی از فیلتر پروژه و تاریخ گزارش بالا پیروی می‌کند. برای مقایسهٔ یک مورد، روی نام آن بزن.</p>
+      <p class="analysis-muted">رتبه‌بندی از فیلتر تاریخ و پروژه در نمای کلی پیروی می‌کند. برای مقایسه روی نام یک مورد بزن.</p>
       <div class="ranking-grid">
         <section><h3>پروژه‌های پرمصرف</h3><ol id="rank-projects" class="rank-list"></ol></section>
         <section><h3>چت‌های پرمصرف</h3><ol id="rank-chats" class="rank-list"></ol></section>

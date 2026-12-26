@@ -28,6 +28,20 @@ let shown = [];
 let writeQueue = Promise.resolve();
 const emptyRecords = [];
 let demo = false;
+const dashboardSections = ["overview","analysis","budget"];
+
+function showDashboardSection() {
+  const hash=location.hash.slice(1);
+  const selected=dashboardSections.includes(hash)?hash:"overview";
+  for (const id of dashboardSections) {
+    el(id).hidden=id!==selected;
+    const link=document.querySelector('.dashboard-nav a[href="#'+id+'"]');
+    if (id===selected) link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("hashchange",showDashboardSection);
+showDashboardSection();
 
 function notice(message, error=false) {
   el("notice").textContent = message;
@@ -305,7 +319,7 @@ function renderChart(dates) {
     bar.setAttribute("aria-label",bar.title);
     const canvas=document.createElement("canvas");canvas.width=96;canvas.height=212;
     const ctx=canvas.getContext("2d");
-    for (const [i,fill] of ["#563884","#ab4d1d"].entries()) {
+    for (const [i,fill] of ["#146057","#a55225"].entries()) {
       if (!values[i]) continue;
       const h=Math.max(2,212*values[i]/maxima[i]);ctx.fillStyle=fill;ctx.fillRect(i*47+3,212-h,41,h);
     }
@@ -315,6 +329,7 @@ function renderChart(dates) {
 }
 
 function render() {
+  el("filter-active").hidden=!["project","since","until"].some(id=>el(id).value);
   const result=collect();
   const codex=result.codex.reduce((total,row)=>plus(total,row.sum),zero(6));
   const gpt=result.chatgpt.reduce((total,row)=>plus(total,row.sum),zero(2));

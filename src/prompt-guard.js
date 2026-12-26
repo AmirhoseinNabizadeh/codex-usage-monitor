@@ -1,19 +1,24 @@
 import {countTokens} from "gpt-tokenizer/encoding/o200k_base";
 
-const editorSelector = "#prompt-textarea, textarea[data-testid='prompt-textarea'], [contenteditable='true'][data-testid='prompt-textarea']";
-const sendSelector = "button[data-testid='send-button']";
+const editorSelector = "#prompt-textarea, [data-testid='prompt-textarea'], [role='textbox'][contenteditable='true']:is([aria-label='Ask ChatGPT'],[aria-label='از ChatGPT بپرس'])";
+const sendSelector = "button:is([data-testid='send-button'],[aria-label='Send'],[aria-label='Send prompt'],[aria-label='ارسال'],[aria-label='ارسال پیام'])";
 const number = new Intl.NumberFormat("fa");
 const tokenOptions = {disallowedSpecial:new Set()};
 let settings = {limit:2000,confirmSend:true};
-let timer;
-let meter;
-let last;
-let measured;
-let allowed = null;
+let timer, meter, last, measured, pending, approvedButton;
+let canceled = false;
 
-function composer() {
-  const fields = [...document.querySelectorAll(editorSelector)];
-  return fields.find(field=>field.getClientRects().length && (field.isContentEditable || field instanceof HTMLTextAreaElement));
+function editors() {
+  return [...document.querySelectorAll(editorSelector)].filter(field =>
+    field.getClientRects().length && (field.isContentEditable || field instanceof HTMLTextAreaElement));
+}
+
+function matchingSend(field) {
+  for (let parent=field.parentElement; parent && parent!==document.body; parent=parent.parentElement) {
+    const buttons = [...parent.querySelectorAll(sendSelector)].filter(button=>button.getClientRects().length);
+    if (buttons.length || parent.matches("form, main")) return buttons.length===1 ? buttons[0] : null;
+  }
+  return null;
 }
 
 function measure(field) {
@@ -21,21 +26,23 @@ function measure(field) {
   if (draft !== last) {
     last=draft;
     measured=draft.length>120000 ? null : countTokens(draft,tokenOptions);
+    canceled=false;
   }
   return measured;
 }
 
 function wording(total) {
   if (total === null) return "پیش‌نویس برای شمارش سریع خیلی بلند است.";
-  const remaining=total>settings.limit?"پرامپت از سقف تعیین‌شده بلندتر است.":"توکن تخمینی متن";
-  return remaining+" · "+number.format(total)+" / "+number.format(settings.limit);
+  const headline=total>settings.limit?"پرامپت از سقف تعیین‌شده بلندتر است.":"توکن تخمینی متن";
+  return headline+" · "+number.format(total)+" / "+number.format(settings.limit);
 }
 
 function report() {
-  const field=composer();
+  const fields=editors();
+  const field=fields.find(item=>item.contains(document.activeElement)) || fields.at(-1);
   if (!field) {
     meter?.remove();
-    last=measured=allowed=null;
+    last=measured=null;
     return;
   }
   if (!meter) {
@@ -47,7 +54,8 @@ function report() {
   if (anchor.nextElementSibling!==meter) anchor.after(meter);
   const total=measure(field);
   meter.dataset.warning=String(total===null || total>settings.limit);
-  const label=wording(total);
+  meter.dataset.guard=String(settings.confirmSend && Boolean(matchingSend(field)));
+  const label=wording(total)+(canceled?" · ارسال لغو شد.":"");
   if (meter.textContent!==label) meter.textContent=label;
 }
 
@@ -56,43 +64,91 @@ function queue() {
   timer=setTimeout(()=>{timer=undefined;report();},100);
 }
 
-function beforeSend(event, field) {
-  if (!field || !settings.confirmSend) return;
-  const total=measure(field);
-  if (total!==null && total<=settings.limit) return;
-  if (allowed && allowed.draft===last && Date.now()-allowed.at<500) return;
-  if (window.confirm(wording(total)+"\n\nهمین پیش‌نویس ارسال شود؟")) {
-    allowed={draft:last,at:Date.now()};
-  } else {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    report();
-  }
+function enabled(button) {
+  return button && !button.disabled && button.getAttribute("aria-disabled")!=="true";
 }
 
-document.addEventListener("input",event=>{
-  if (event.target instanceof Element && event.target.closest(editorSelector)) queue();
-},true);
-document.addEventListener("focusin",event=>{
-  if (event.target instanceof Element && event.target.closest(editorSelector)) queue();
-},true);
-document.addEventListener("keydown",event=>{
+function finish(send) {
+  const {dialog,field,button,draft}=pending;
+  pending=null;
+  dialog.close();
+  dialog.remove();
+  if (!send) {
+    canceled=true;
+    report();
+    field.focus();
+    return;
+  }
+  if (!field.isConnected || !button.isConnected || matchingSend(field)!==button ||
+      !enabled(button)) return;
+  measure(field);
+  if (last!==draft) return;
+  approvedButton=button;
+  try { button.click(); } finally { approvedButton=null; }
+}
+
+function beforeSend(event, field, button) {
+  if (!event.cancelable || approvedButton===button || !settings.confirmSend) return;
+  const total=measure(field);
+  if (total!==null && total<=settings.limit) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (pending) return;
+  const dialog=document.createElement("dialog");
+  dialog.className="taraz-send-dialog";
+  const title=document.createElement("h2");
+  title.textContent="هشدار تراز توکن";
+  title.id="taraz-send-title";
+  dialog.setAttribute("aria-labelledby",title.id);
+  const description=document.createElement("p");
+  description.textContent=wording(total)+" همین پیش‌نویس ارسال شود؟";
+  const actions=document.createElement("div");
+  for (const [label,send] of [["لغو",false],["ارسال پیش‌نویس",true]]) {
+    const action=document.createElement("button");
+    action.type="button";
+    action.textContent=label;
+    action.autofocus=!send;
+    action.onclick=()=>finish(send);
+    actions.append(action);
+  }
+  dialog.append(title,description,actions);
+  dialog.addEventListener("cancel",event=>{event.preventDefault();finish(false);});
+  pending={dialog,field,button,draft:last};
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+for (const name of ["input","focusin"]) {
+  window.addEventListener(name,event=>{
+    if (event.target instanceof Element && event.target.closest(editorSelector)) queue();
+  },true);
+}
+window.addEventListener("keydown",event=>{
   if (event.key!=="Enter" || event.isComposing || event.keyCode===229 || event.shiftKey || event.altKey ||
-      event.ctrlKey || event.metaKey || !(event.target instanceof Element) || !event.target.closest(editorSelector)) return;
-  const field=composer();
-  const send=(field?.closest("form")||document).querySelector(sendSelector);
-  if (send && !send.disabled && send.getAttribute("aria-disabled")!=="true") beforeSend(event,field);
+      event.ctrlKey || event.metaKey || !(event.target instanceof Element)) return;
+  const field=event.target.closest(editorSelector);
+  if (!field || !editors().includes(field)) return;
+  const button=matchingSend(field);
+  if (enabled(button)) beforeSend(event,field,button);
 },true);
-document.addEventListener("click",event=>{
+window.addEventListener("click",event=>{
   if (!(event.target instanceof Element)) return;
   const button=event.target.closest(sendSelector);
-  if (button && !button.disabled && button.getAttribute("aria-disabled")!=="true") beforeSend(event,composer());
+  if (!enabled(button)) return;
+  const field=editors().find(editor=>matchingSend(editor)===button);
+  if (field) beforeSend(event,field,button);
+},true);
+window.addEventListener("submit",event=>{
+  const button=event.submitter;
+  if (!enabled(button) || !button.matches(sendSelector)) return;
+  const field=editors().find(editor=>matchingSend(editor)===button);
+  if (field) beforeSend(event,field,button);
 },true);
 
 new MutationObserver(records=>{
   if (records.some(record=>record.target!==meter && !meter?.contains(record.target))) queue();
-}).observe(document.body,{childList:true,subtree:true});
-chrome.storage.local.get(settings).then(values=>{ settings=values;queue(); }).catch(()=>{});
+}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-label","data-testid"]});
+chrome.storage.local.get(settings).then(values=>{settings=values;queue();}).catch(()=>{});
 chrome.storage.onChanged.addListener((changes,area)=>{
   if (area!=="local") return;
   if (changes.limit) settings.limit=changes.limit.newValue ?? 2000;
